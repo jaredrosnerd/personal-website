@@ -1,7 +1,21 @@
 # Browser caching rules for Cloudflare Pages (this file is not served to visitors).
 # Without it, Cloudflare tells browsers to re-check every file on every page view.
-# HTML pages are left alone, so they're always re-checked and edits show up immediately.
 # Rules must not overlap: Cloudflare joins duplicate headers with a comma.
+
+# Pages: reuse for one minute, so a page fetched when you hover a link opens instantly
+# (see assets/instant.js). Edits still show up within a minute for everyone.
+/
+  Cache-Control: public, max-age=60
+/travel
+  Cache-Control: public, max-age=60
+/books
+  Cache-Control: public, max-age=60
+/fruits
+  Cache-Control: public, max-age=60
+/meats
+  Cache-Control: public, max-age=60
+/links
+  Cache-Control: public, max-age=60
 
 # Fonts never change.
 /assets/fonts/*
@@ -11,6 +25,8 @@
 /assets/site.css
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 /assets/d3-zoom.min.js
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/assets/instant.js
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 # Photos: reuse for a week. To change a photo right away, give the new file a new name.
