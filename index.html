@@ -7,8 +7,13 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/crimson-pro-600.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/crimson-pro-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/site.css">
-    <script src="/assets/site.js" defer></script>
+    <!-- Instant page changes: when you hover a link to another page on this site, the browser
+         quietly loads it in the background so it opens immediately on click (Chrome/Edge). -->
+    <script type="speculationrules">
+    {"prerender": [{"where": {"href_matches": "/*"}, "eagerness": "moderate"}]}
+    </script>
     <style>
         .intro {
             font-family: 'Crimson Pro', Georgia, serif;
@@ -102,7 +107,22 @@
 </head>
 <body>
     <div class="container">
-        <header></header>
+        <header>
+            <div class="header-top">
+                <h1>Jared Rosner</h1>
+                <div class="social-links">
+                    <a href="https://blog.jros.com" target="_blank" rel="noopener noreferrer">Blog</a>
+                    <a href="https://www.x.com/jaredrosnerd" target="_blank" rel="noopener noreferrer">Twitter</a>
+                    <a href="https://www.linkedin.com/in/jared-rosner/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                </div>
+            </div>
+            <nav>
+                <a href="/" class="active" aria-current="page">Home</a>
+                <a href="/travel">Travel</a>
+                <a href="/books">Books &amp; Movies</a>
+                <a href="/links">Links</a>
+            </nav>
+        </header>
         
         <main>
             <div class="intro">
@@ -117,7 +137,7 @@
                 Along the way, I've enjoyed a few side quests:
                 <ul style="margin-top: 12px; padding-left: 20px;">
                     <li style="margin-bottom: 0px;">Volunteering with the San Francisco Suicide Prevention Hotline.</li>
-                    <li style="margin-bottom: 0px;">Briefly appearing as an extra in <span class="hover-image-trigger" data-image="/oppenheimer.png"><i>Oppenheimer</i></span>.</li>
+                    <li style="margin-bottom: 0px;">Briefly appearing as an extra in <span class="hover-image-trigger" data-image="/oppenheimer.webp"><i>Oppenheimer</i></span>.</li>
                     <li style="margin-bottom: 0px;">Organizing a 300-person “Quarter Life Prom” at the Exploratorium.</li>
                     <!--<li style="margin-bottom: 0px;">Lived at a monastery for a week, which requried 3am wake-ups and 6 hours of meditation per day.</li>-->
                     <li style="margin-bottom: 0px;">Trying as many new <a href="/fruits" style="color: #1a1a1a; text-decoration: underline; text-decoration-color: #ccc; transition: text-decoration-color 0.2s ease;">fruits</a> and <a href="/meats" style="color: #1a1a1a; text-decoration: underline; text-decoration-color: #ccc; transition: text-decoration-color 0.2s ease;">meats</a> as possible.</li>
@@ -138,15 +158,6 @@
                 document.body.appendChild(hoverImagePopup);
             }
             
-            // Preload hover images
-            document.querySelectorAll('.hover-image-trigger').forEach(trigger => {
-                const imageSrc = trigger.dataset.image;
-                if (imageSrc) {
-                    const img = new Image();
-                    img.src = imageSrc;
-                }
-            });
-            
             // Add event listeners to all hover triggers
             document.querySelectorAll('.hover-image-trigger').forEach(trigger => {
                 trigger.addEventListener('mouseenter', function(e) {
@@ -163,6 +174,18 @@
                 trigger.addEventListener('mouseleave', function() {
                     hoverImagePopup.classList.remove('visible');
                 });
+            });
+        }
+        
+        // Preload hover images once the page itself has finished loading,
+        // so they never compete with the text and fonts for bandwidth.
+        function preloadHoverImages() {
+            document.querySelectorAll('.hover-image-trigger').forEach(trigger => {
+                const imageSrc = trigger.dataset.image;
+                if (imageSrc) {
+                    const img = new Image();
+                    img.src = imageSrc;
+                }
             });
         }
         
@@ -188,129 +211,7 @@
         
         // Initialize on page load
         document.addEventListener('DOMContentLoaded', initHoverImages);
-        
-        // Store original home content
-        const homeContent = document.querySelector('main').innerHTML;
-        
-        // Client-side navigation
-        function navigate(event, page) {
-            event.preventDefault();
-            
-            // Update active nav link
-            document.querySelectorAll('nav a').forEach(link => {
-                link.classList.remove('active');
-            });
-            if (event.target.tagName === 'A') {
-                event.target.classList.add('active');
-            }
-            
-            // Update URL hash
-            window.location.hash = page;
-            
-            // Load content
-            loadPage(page);
-        }
-        
-        async function loadPage(page) {
-            const main = document.querySelector('main');
-            
-            try {
-                if (page === 'home') {
-                    main.innerHTML = homeContent;
-                } else if (page === 'travel') {
-                    // For travel page, just redirect since it has complex map functionality
-                    window.location.href = 'travel.html';
-                    return;
-                } else if (page === 'books') {
-                    const response = await fetch('books.html');
-                    const html = await response.text();
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(html, 'text/html');
-                    const content = doc.querySelector('main').innerHTML;
-                    main.innerHTML = content;
-                } else if (page === 'fruits') {
-                    const response = await fetch('fruits.html');
-                    const html = await response.text();
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(html, 'text/html');
-                    const content = doc.querySelector('main').innerHTML;
-                    main.innerHTML = '<a href="#home" onclick="navigate(event, \'home\')" style="display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none; font-size: 14px; transition: color 0.2s ease;" onmouseover="this.style.color=\'#000\'" onmouseout="this.style.color=\'#666\'">← Back to Home</a>' + content;
-                    
-                    // Add toggle function for collapsible categories
-                    window.toggleCategory = function(header) {
-                        const content = header.nextElementSibling;
-                        const isExpanded = content.classList.contains('expanded');
-                        
-                        if (isExpanded) {
-                            content.classList.remove('expanded');
-                            header.classList.remove('expanded');
-                        } else {
-                            content.classList.add('expanded');
-                            header.classList.add('expanded');
-                        }
-                    };
-                } else if (page === 'meats') {
-                    const response = await fetch('meats.html');
-                    const html = await response.text();
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(html, 'text/html');
-                    const content = doc.querySelector('main').innerHTML;
-                    main.innerHTML = '<a href="#home" onclick="navigate(event, \'home\')" style="display: inline-block; margin-bottom: 20px; color: #666; text-decoration: none; font-size: 14px; transition: color 0.2s ease;" onmouseover="this.style.color=\'#000\'" onmouseout="this.style.color=\'#666\'">← Back to Home</a>' + content;
-                    
-                    // Add toggle function for collapsible categories
-                    window.toggleCategory = function(header) {
-                        const content = header.nextElementSibling;
-                        const isExpanded = content.classList.contains('expanded');
-                        
-                        if (isExpanded) {
-                            content.classList.remove('expanded');
-                            header.classList.remove('expanded');
-                        } else {
-                            content.classList.add('expanded');
-                            header.classList.add('expanded');
-                        }
-                    };
-                }
-                
-                // Scroll to top
-                window.scrollTo(0, 0);
-            } catch (error) {
-                console.error('Error loading page:', error);
-                main.innerHTML = '<div class="intro">Error loading content. Please access this site via http://localhost:8000 for client-side navigation to work.</div>';
-            }
-        }
-        
-        // Handle browser back/forward
-        window.addEventListener('hashchange', () => {
-            const page = window.location.hash.slice(1) || 'home';
-            loadPage(page);
-            
-            // Update active nav
-            document.querySelectorAll('nav a').forEach(link => {
-                link.classList.remove('active');
-            });
-        });
-        
-        // Load initial page based on hash
-        window.addEventListener('DOMContentLoaded', () => {
-            const page = window.location.hash.slice(1) || 'home';
-            if (page && page !== 'home') {
-                loadPage(page);
-            }
-            
-            // Set active nav on initial load (pathname-based)
-            const path = window.location.pathname || '/';
-            const normalizedPath = path.endsWith('/') && path.length > 1 ? path.slice(0, -1) : path;
-            document.querySelectorAll('nav a').forEach(link => {
-                link.classList.remove('active');
-                const href = link.getAttribute('href');
-                if (href === '/' && (normalizedPath === '/' || normalizedPath === '/index.html')) {
-                    link.classList.add('active');
-                } else if (href && href !== '/' && normalizedPath.startsWith(href)) {
-                    link.classList.add('active');
-                }
-            });
-        });
+        window.addEventListener('load', preloadHoverImages);
     </script>
 </body>
 </html>

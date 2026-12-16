@@ -7,12 +7,32 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/crimson-pro-600.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/crimson-pro-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/site.css">
-    <script src="/assets/site.js" defer></script>
+    <!-- Instant page changes: when you hover a link to another page on this site, the browser
+         quietly loads it in the background so it opens immediately on click (Chrome/Edge). -->
+    <script type="speculationrules">
+    {"prerender": [{"where": {"href_matches": "/*"}, "eagerness": "moderate"}]}
+    </script>
 </head>
 <body>
     <div class="container">
-        <header></header>
+        <header>
+            <div class="header-top">
+                <h1>Jared Rosner</h1>
+                <div class="social-links">
+                    <a href="https://blog.jros.com" target="_blank" rel="noopener noreferrer">Blog</a>
+                    <a href="https://www.x.com/jaredrosnerd" target="_blank" rel="noopener noreferrer">Twitter</a>
+                    <a href="https://www.linkedin.com/in/jared-rosner/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                </div>
+            </div>
+            <nav>
+                <a href="/">Home</a>
+                <a href="/travel">Travel</a>
+                <a href="/books" class="active" aria-current="page">Books &amp; Movies</a>
+                <a href="/links">Links</a>
+            </nav>
+        </header>
         
         <main>
             <div class="section">
@@ -20,25 +40,25 @@
                 <div class="grid">
                     <div class="item">
                         <div class="item-image">
-                            <img src="media-photos/diamond-age.jpg" alt="The Diamond Age" decoding="async">
+                            <img src="/books/media-photos/diamond-age.webp" width="320" height="509" alt="The Diamond Age" decoding="async">
                         </div>
                         <div class="item-title"><em>The Diamond Age</em><br>by Neal Stephenson</div>
                     </div>
                     <div class="item">
                         <div class="item-image">
-                            <img src="media-photos/stories-of-your-life.jpg" alt="Stories of Your Life and Others" decoding="async">
+                            <img src="/books/media-photos/stories-of-your-life.webp" width="320" height="494" alt="Stories of Your Life and Others" decoding="async">
                         </div>
                         <div class="item-title"><em>Stories of Your Life and Others</em><br>by Ted Chiang</div>
                     </div>
                     <div class="item">
                         <div class="item-image">
-                            <img src="media-photos/irons-in-the-fire.jpeg" alt="Irons in the Fire" decoding="async">
+                            <img src="/books/media-photos/irons-in-the-fire.webp" width="232" height="350" alt="Irons in the Fire" decoding="async">
                         </div>
                         <div class="item-title"><em>Irons in the Fire</em><br>by John McPhee</div>
                     </div>
                     <div class="item">
                         <div class="item-image">
-                            <img src="media-photos/death-and-life.jpeg" alt="The Death and Life of Great American Cities" decoding="async">
+                            <img src="/books/media-photos/death-and-life.webp" width="315" height="475" alt="The Death and Life of Great American Cities" decoding="async">
                         </div>
                         <div class="item-title"><em>The Death and Life of Great American Cities</em><br>by Jane Jacobs</div>
                     </div>
@@ -50,25 +70,25 @@
                 <div class="grid">
                     <div class="item">
                         <div class="item-image">
-                            <img src="media-photos/Interstellar.jpg" alt="Interstellar" decoding="async">
+                            <img src="/books/media-photos/Interstellar.webp" width="220" height="326" alt="Interstellar" decoding="async">
                         </div>
                         <div class="item-title"><em>Interstellar</em></div>
                     </div>
                     <div class="item">
                         <div class="item-image">
-                            <img src="media-photos/whiplash.jpg" alt="Whiplash" decoding="async">
+                            <img src="/books/media-photos/whiplash.webp" width="220" height="326" alt="Whiplash" decoding="async">
                         </div>
                         <div class="item-title"><em>Whiplash</em></div>
                     </div>
                     <div class="item">
                         <div class="item-image">
-                            <img src="media-photos/mulholland-drive.png" alt="Mulholland Drive" decoding="async">
+                            <img src="/books/media-photos/mulholland-drive.webp" width="220" height="330" alt="Mulholland Drive" decoding="async">
                         </div>
                         <div class="item-title"><em>Mulholland Drive</em></div>
                     </div>
                     <div class="item">
                         <div class="item-image">
-                            <img src="media-photos/puss-in-boots.jpg" alt="Puss in Boots: The Last Wish" decoding="async">
+                            <img src="/books/media-photos/puss-in-boots.webp" width="250" height="396" alt="Puss in Boots: The Last Wish" decoding="async">
                         </div>
                         <div class="item-title"><em>Puss in Boots: The Last Wish</em></div>
                     </div>

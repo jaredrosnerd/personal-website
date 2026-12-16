@@ -7,8 +7,13 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/crimson-pro-600.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/crimson-pro-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/site.css">
-    <script src="/assets/site.js" defer></script>
+    <!-- Instant page changes: when you hover a link to another page on this site, the browser
+         quietly loads it in the background so it opens immediately on click (Chrome/Edge). -->
+    <script type="speculationrules">
+    {"prerender": [{"where": {"href_matches": "/*"}, "eagerness": "moderate"}]}
+    </script>
     <style>
         .page-title {
             margin-bottom: 0px;
@@ -17,7 +22,22 @@
 </head>
 <body>
     <div class="container">
-        <header></header>
+        <header>
+            <div class="header-top">
+                <h1>Jared Rosner</h1>
+                <div class="social-links">
+                    <a href="https://blog.jros.com" target="_blank" rel="noopener noreferrer">Blog</a>
+                    <a href="https://www.x.com/jaredrosnerd" target="_blank" rel="noopener noreferrer">Twitter</a>
+                    <a href="https://www.linkedin.com/in/jared-rosner/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                </div>
+            </div>
+            <nav>
+                <a href="/">Home</a>
+                <a href="/travel">Travel</a>
+                <a href="/books">Books &amp; Movies</a>
+                <a href="/links">Links</a>
+            </nav>
+        </header>
         
         <main>
             <a href="/" class="back-link">← Back to Home</a>
