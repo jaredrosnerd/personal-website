@@ -12,14 +12,92 @@
     <script type="speculationrules">
     {"prerender": [{"where": {"href_matches": "/*"}, "eagerness": "moderate"}]}
     </script>
-    <!-- Safari/Firefox don't support the above, so they get assets/instant.js instead: loaded only
-         once the page has finished loading, so it never slows the page itself down. -->
+    <!-- Instant return visits and page changes in every browser: sw.js keeps a copy of these pages
+         on your device. Browsers without the above (Safari, Firefox) also get assets/instant.js.
+         Both start once this page has finished loading, so they never slow it down. -->
     <script>
-    if (!HTMLScriptElement.supports?.('speculationrules')) addEventListener('load', () => {
+    addEventListener('load', () => {
+        navigator.serviceWorker?.register('/sw.js').catch(() => {});
+        if (HTMLScriptElement.supports?.('speculationrules')) return;
         const s = document.createElement('script'); s.src = '/assets/instant.js'; document.head.append(s);
     });
+    // If this was a saved copy and a newer version of the page just arrived, show the new one,
+    // unless you've already started scrolling, clicking or typing.
+    if (navigator.serviceWorker) {
+        let touched = false, updated = false;
+        for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'])
+            addEventListener(type, () => { touched = true; }, { capture: true, passive: true, once: true });
+        const showUpdate = () => {
+            if (!updated || touched || document.prerendering) return;
+            // At most once a minute per page, so nothing could ever make it reload over and over
+            const key = 'updated ' + location.pathname;
+            try { if (Date.now() - sessionStorage[key] < 60000) return; sessionStorage[key] = Date.now(); } catch { return; }
+            location.reload();
+        };
+        navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'page-updated') { updated = true; showUpdate(); } });
+        document.addEventListener('prerenderingchange', showUpdate);
+        navigator.serviceWorker.startMessages();
+    }
     </script>
-    <link rel="stylesheet" href="/assets/site.css">
+    <!-- Shared styles: a copy of assets/site.css made by scripts/inline-css.mjs. Edit that file, not this. -->
+    <style id="site-css">
+        @font-face{font-family: 'Inter';font-style: normal;font-weight: 400;font-display: swap;src: url('/assets/fonts/inter-400.woff2') format('woff2')}
+        @font-face{font-family: 'Inter';font-style: normal;font-weight: 500;font-display: swap;src: url('/assets/fonts/inter-500.woff2') format('woff2')}
+        @font-face{font-family: 'Crimson Pro';font-style: normal;font-weight: 400;font-display: swap;src: url('/assets/fonts/crimson-pro-400.woff2') format('woff2')}
+        @font-face{font-family: 'Crimson Pro';font-style: normal;font-weight: 600;font-display: swap;src: url('/assets/fonts/crimson-pro-600.woff2') format('woff2')}
+        *{margin: 0;padding: 0;box-sizing: border-box}
+        html{scrollbar-gutter: stable}
+        body{font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;font-size: 15px;line-height: 1.7;color: #1a1a1a;background: #fafafa;-webkit-font-smoothing: antialiased;text-rendering: optimizeLegibility}
+        .container{max-width: 680px;margin: 0 auto;padding: 40px 24px 120px}
+        header{margin-bottom: 40px;min-height: 88px}
+        h1{font-family: 'Crimson Pro', Georgia, serif;font-size: 32px;font-weight: 600;letter-spacing: -0.02em;color: #000}
+        .social-links{display: flex;align-items: center;gap: 10px;font-size: 13px}
+        .social-links a{color: #666;text-decoration: none;transition: color 0.2s ease}
+        .social-links a:not(:last-child)::after{content: "•";color: #ccc;margin-left: 10px}
+        .social-links a:hover{color: #000}
+        .header-top{display: flex;align-items: center;justify-content: space-between;margin-bottom: 28px}
+        nav{font-size: 15px;display: flex;gap: 4px;border-bottom: 1px solid #e5e5e5}
+        nav a{color: #666;text-decoration: none;padding: 10px 20px;border: 1px solid transparent;border-bottom: none;border-radius: 4px 4px 0 0;transition: all 0.2s ease;position: relative;bottom: -1px}
+        nav a:hover{color: #000;background: #f5f5f5}
+        nav a.active{color: #000;border-color: #e5e5e5;background: #fff}
+        .page-title{font-family: 'Crimson Pro', Georgia, serif;font-size: 24px;font-weight: 600;color: #000}
+        .intro{font-family: 'Crimson Pro', Georgia, serif;font-size: 18px;line-height: 1.8;color: #2a2a2a;margin-bottom: 30px}
+        .links{display: flex;flex-direction: column;gap: 12px}
+        .links a{color: #1a1a1a;text-decoration: none;font-size: 15px;display: flex;align-items: baseline;transition: color 0.2s ease}
+        .links a:hover{color: #666}
+        .links a::before{content: "→";margin-right: 12px;color: #ccc;font-size: 14px}
+        .link-description{font-size: 14px;color: #666;margin-left: 24px;margin-top: 4px}
+        .inline-link{color: #1a1a1a;text-decoration: underline;text-decoration-color: #ccc;transition: text-decoration-color 0.2s ease}
+        .inline-link:hover{text-decoration-color: #999}
+        .category-container{display: flex;flex-direction: column;gap: 4px}
+        .category{padding: 2px 0}
+        .category-header{font-family: 'Crimson Pro', Georgia, serif;font-size: 18px;color: #2a2a2a;cursor: pointer;padding: 4px 0;display: flex;align-items: center;transition: color 0.2s ease;line-height: 1.8}
+        .category-header:hover{color: #666}
+        .category-header::before{content: "▸";margin-right: 8px;font-size: 14px;transition: transform 0.2s ease;display: inline-block}
+        .category[open] > .category-header::before{transform: rotate(90deg)}
+        .category-content{margin-top: 4px;padding-left: 20px}
+        .category-header::-webkit-details-marker{display: none}
+        .category-header::marker{content: ""}
+        .category-header:focus-visible{outline: 2px solid currentColor;outline-offset: 4px;border-radius: 2px}
+        .list-item{font-family: 'Crimson Pro', Georgia, serif;font-size: 18px;color: #2a2a2a;display: flex;align-items: baseline;line-height: 1.35}
+        .list-item::before{content: "•";color: #999;margin-right: 12px}
+        footer{margin-top: 100px;padding-top: 40px;border-top: 1px solid #e5e5e5;font-size: 13px;color: #999}
+        .back-link{display: inline-block;margin-bottom: 20px;color: #666;text-decoration: none;font-size: 14px;transition: color 0.2s ease}
+        .back-link:hover{color: #000}
+        .section-title{font-family: 'Crimson Pro', Georgia, serif;font-size: 20px;font-weight: 600;margin-bottom: 16px;color: #000}
+        .grid{display: flex;flex-direction: row;gap: 32px;flex-wrap: nowrap;justify-content: space-between}
+        .item{display: flex;flex-direction: column;gap: 8px;flex: 1;min-width: 0}
+        .item-image{width: 90%;margin: 0 auto;aspect-ratio: 2/3;background: #e5e5e5;border-radius: 4px;overflow: hidden}
+        .item-image img{width: 100%;height: 100%;object-fit: cover;display: block}
+        .item-title{font-family: 'Crimson Pro', Georgia, serif;font-size: 14px;color: #2a2a2a;line-height: 1.3;text-align: center}
+        @media (max-width: 640px){.container{padding: 52px 20px 80px}
+        h1{font-size: 28px}
+        .grid{display: grid;grid-template-columns: repeat(2, 1fr);gap: 48px}
+        .item{flex: none}
+        .item-image{width: 100%;height: auto;aspect-ratio: 2/3}
+        .item-title{width: 100%}
+        }
+    </style>
     <style>
         .map-container {
             margin: 40px 0;
@@ -671,62 +749,65 @@
 <path class="state" data-name="Rhode Island" d="M293.6 198.2l.2 .1 0 .5-.2 .2 0-.3 0-.2-.1-.1 0 .5-.2 0 0 .1-.1 0 0-.1 .2-.3 .1-.2zM293.2 198.3l.1 .1zM293.1 199l0-.2 0-.2 .1 0 0 .3zM292.5 200l.1-.2 .1 0 0 .3zM291.9 199.5l0-.1 0-.2 .1-.1 .1-.6 0-.5-.1-.6 0-.3 1.1-.1 0 .5 .1-.1 0 .3 .1 .2 .1 .1 .1 .1 0 .1-.1 .2-.1-.2 .1-.1-.2-.1-.1-.2 0 .4-.2 0 .2 .1 0 .2-.1 .1 0 .1 0 .2-.1 .2 0 .2-.2 0-.2 0-.3 .1-.3 .1z"/>
 </g></svg></template>
     
-    <script src="/assets/d3-zoom.min.js" defer></script>
     <script>
         // Put the pre-drawn map on the page, colored from visitedPlaces above.
         // Coloring happens before the map is inserted, so it never shows uncolored.
         const mapSvg = document.getElementById('map-template').content.firstElementChild.cloneNode(true);
-        
+        const placeType = el => el.classList.contains('state') ? 'states' : 'countries';
+
         mapSvg.querySelectorAll('.country, .state, .country-marker').forEach(el => {
-            const type = el.classList.contains('state') ? 'states' : 'countries';
+            const type = placeType(el);
             const name = type === 'countries' ? (countryNameMap[el.dataset.name] || el.dataset.name) : el.dataset.name;
             el.dataset.name = name;
             const visited = visitedPlaces[type][name]?.visited;
-            
+
             // Small-country dots only exist for places you've been
             if (el.classList.contains('country-marker')) {
-                if (!visited) { el.remove(); return; }
+                if (!visited) el.remove();
             } else if (visited) {
                 el.classList.add('visited');
             }
-            
-            el.addEventListener('mouseenter', event => showTooltip(event, name, type));
-            el.addEventListener('mousemove', moveTooltip);
-            el.addEventListener('mouseleave', hideTooltip);
         });
-        
+
+        // Hovering a place shows its name (and story and photo, if it has them) next to the pointer.
+        // One set of listeners for the whole map, instead of three on each of its 237 shapes.
+        const placeAt = e => e.target.closest('.country, .state, .country-marker');
+        mapSvg.addEventListener('mouseover', e => { const el = placeAt(e); if (el) showTooltip(e, el.dataset.name, placeType(el)); });
+        mapSvg.addEventListener('mousemove', e => { if (placeAt(e)) moveTooltip(e); });
+        mapSvg.addEventListener('mouseout', e => { if (placeAt(e)) hideTooltip(); });
+
         document.getElementById('map-wrapper').appendChild(mapSvg);
-        
+
         function showTooltip(e, name, type = 'countries') {
             const tooltip = document.getElementById('tooltip');
             const place = visitedPlaces[type][name];
-            
+
             let content = `<div class="country-name">${name}</div>`;
-            
+
             if (place && place.story) {
                 content += `<div class="country-story">${place.story}</div>`;
             }
-            
+
             if (place && place.photo) {
                 content += `<img src="${place.photo}" alt="${name}" class="country-photo" loading="lazy">`;
             }
-            
+
             tooltip.innerHTML = content;
             tooltip.classList.add('show');
             moveTooltip(e);
         }
-        
+
         function moveTooltip(e) {
             const tooltip = document.getElementById('tooltip');
             tooltip.style.left = (e.clientX + 10) + 'px';
             tooltip.style.top = (e.clientY + 10) + 'px';
         }
-        
+
         function hideTooltip() {
             const tooltip = document.getElementById('tooltip');
             tooltip.classList.remove('show');
         }
-        
+
         function showStory(name, type) {
             const place = visitedPlaces[type][name];
             if (place && place.story) {
@@ -735,25 +816,260 @@
                 document.getElementById('story-panel').classList.add('show');
             }
         }
-        
+
         function closeStory() {
             document.getElementById('story-panel').classList.remove('show');
         }
-        
-        // Zoom and pan (d3-zoom loads right after the page, without blocking it)
-        document.addEventListener('DOMContentLoaded', () => {
-            const svg = d3.select('#world-map');
-            const g = svg.select('g');
-            const zoom = d3.zoom()
-                .scaleExtent([1, 8])
-                .wheelDelta(event => -event.deltaY * (event.deltaMode === 1 ? 0.05 : event.deltaMode ? 1 : 0.005))
-                .filter(event => !event.ctrlKey && !event.button)
-                .on('zoom', (event) => {
-                    g.attr('transform', event.transform);
+    </script>
+    <!-- Zoom and pan are a separate script, so the map shows before this part has downloaded. -->
+    <script>
+        // Zoom and pan: scroll to zoom, drag to move, double-click to zoom in (shift-double-click
+        // to zoom out), and pinch, drag and double-tap on touch screens.
+        // This is a line-by-line copy of what the d3-zoom library (version 3.0.1) does with the
+        // settings this map used, so it feels exactly the same without loading 55 KB of library.
+        // Positions are in the map's own units (its 960 × 530 viewBox), like d3's.
+        (function enableZoom(svg) {
+            const shapes = svg.querySelector('g');
+            const MIN_ZOOM = 1, MAX_ZOOM = 8;
+            const MAP_SIZE = 960;  // the larger side of the viewBox; sets the double-click animation's path
+            const DOUBLE_CLICK_MS = 250, WHEEL_IDLE_MS = 150, TOUCH_DELAY_MS = 500, TAP_DISTANCE = 10;
+
+            // A view of the map: scaled by k, then shifted by x, y
+            const view = (k, x, y) => ({ k, x, y, invert: p => [(p[0] - x) / k, (p[1] - y) / k] });
+            const zoomedTo = (t, k) => view(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, k)), t.x, t.y);
+            const pinned = (t, p, l) => view(t.k, p[0] - l[0] * t.k, p[1] - l[1] * t.k);  // map point l under p
+            let current = view(1, 0, 0);
+
+            const pointAt = e => {
+                const p = svg.createSVGPoint();
+                p.x = e.clientX, p.y = e.clientY;
+                const q = p.matrixTransform(svg.getScreenCTM().inverse());
+                return [q.x, q.y];
+            };
+            const stop = e => e.stopImmediatePropagation();
+            const cancel = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+            const ignored = e => e.ctrlKey || e.button;  // ctrl+scroll and trackpad pinches zoom the page instead
+
+            // One zoom gesture: a burst of scrolling, a drag, a pinch or a double-click animation.
+            // Gestures can overlap (scrolling while dragging joins the drag), as in d3.
+            let active = null;
+            function Gesture() { this.active = 0; this.taps = 0; }
+            Gesture.prototype.start = function () { if (++this.active === 1) active = this; return this; };
+            Gesture.prototype.end = function () { if (--this.active === 0) active = null; return this; };
+            Gesture.prototype.zoom = function (key, t) {
+                if (this.mouse && key !== 'mouse') this.mouse[1] = t.invert(this.mouse[0]);
+                if (this.touch0 && key !== 'touch') this.touch0[1] = t.invert(this.touch0[0]);
+                if (this.touch1 && key !== 'touch') this.touch1[1] = t.invert(this.touch1[0]);
+                current = t;
+                shapes.setAttribute('transform', `translate(${t.x},${t.y}) scale(${t.k})`);
+                return this;
+            };
+            const gesture = fresh => (!fresh && active) || new Gesture();
+
+            // Scroll wheel and trackpad
+            svg.addEventListener('wheel', e => {
+                if (ignored(e)) return;
+                const g = gesture(), t = current;
+                const k = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, t.k * Math.pow(2, -e.deltaY * (e.deltaMode === 1 ? 0.05 : e.deltaMode ? 1 : 0.005))));
+                const p = pointAt(e);
+                if (g.wheel) {
+                    if (g.mouse[0][0] !== p[0] || g.mouse[0][1] !== p[1]) g.mouse[1] = t.invert(g.mouse[0] = p);
+                    clearTimeout(g.wheel);
+                } else if (t.k === k) {
+                    return;  // already fully zoomed in or out: let the page scroll
+                } else {
+                    g.mouse = [p, t.invert(p)];
+                    interrupt();
+                    g.start();
+                }
+                cancel(e);
+                g.wheel = setTimeout(() => { g.wheel = null; g.end(); }, WHEEL_IDLE_MS);
+                g.zoom('mouse', pinned(zoomedTo(t, k), g.mouse[0], g.mouse[1]));
+            }, { passive: false });
+
+            // Dragging with the mouse. While dragging, the page doesn't select text or start
+            // a native drag, and the click at the end of a drag is swallowed.
+            let touchEnding, touchStarting, touchFirst, dragMove, dragUp;
+            const capture = { capture: true, passive: false };
+            const dragListeners = (move, up) => {
+                if (dragMove) { removeEventListener('mousemove', dragMove, true); removeEventListener('mouseup', dragUp, true); }
+                if ((dragMove = move)) { addEventListener('mousemove', move, true); addEventListener('mouseup', dragUp = up, true); }
+            };
+            svg.addEventListener('mousedown', e => {
+                if (touchEnding || ignored(e)) return;
+                const g = gesture(true), p = pointAt(e), x0 = e.clientX, y0 = e.clientY;
+                dragListeners(e => {
+                    cancel(e);
+                    if (!g.moved) {
+                        const dx = e.clientX - x0, dy = e.clientY - y0;
+                        g.moved = dx * dx + dy * dy > 0;
+                    }
+                    g.zoom('mouse', pinned(current, g.mouse[0] = pointAt(e), g.mouse[1]));
+                }, e => {
+                    dragListeners(null);
+                    removeEventListener('dragstart', cancel, true);
+                    if (g.moved) {
+                        addEventListener('click', cancel, capture);
+                        setTimeout(() => removeEventListener('click', cancel, true), 0);
+                    }
+                    removeEventListener('selectstart', cancel, true);
+                    cancel(e);
+                    g.end();
                 });
-            
-            svg.call(zoom);
-        });
+                addEventListener('dragstart', cancel, capture);
+                addEventListener('selectstart', cancel, capture);
+                stop(e);
+                g.mouse = [p, current.invert(p)];
+                interrupt();
+                g.start();
+            });
+
+            // Double-click (and double-tap): zoom in 2x around the pointer, or out with shift
+            function doubleClicked(e) {
+                if (ignored(e)) return;
+                const t0 = current, p0 = pointAt(e.changedTouches ? e.changedTouches[0] : e), p1 = t0.invert(p0);
+                const t1 = pinned(zoomedTo(t0, t0.k * (e.shiftKey ? 0.5 : 2)), p0, p1);
+                cancel(e);
+                animate(t1, p0);
+            }
+            svg.addEventListener('dblclick', doubleClicked);
+
+            // The double-click animation, timed like a d3 transition: it starts on the next frame,
+            // ends 250 ms after the double-click, eases in and out, and stops if a new gesture starts.
+            let animations = [];
+            const easeInOut = t => ((t *= 2) <= 1 ? t * t * t : (t -= 2) * t * t + 2) / 2;
+            function halt(a) {
+                cancelAnimationFrame(a.frame);
+                animations = animations.filter(b => b !== a);
+                if (a.running) gesture().end();
+            }
+            function interrupt() { animations.forEach(halt); }
+            function animate(t1, p) {
+                const a = { created: performance.now(), running: false };
+                animations.push(a);
+                a.frame = requestAnimationFrame(() => {
+                    animations.forEach(b => { if (b !== a) halt(b); });  // replaces an earlier one
+                    gesture().start();
+                    a.running = true;
+                    const g = gesture(), t0 = current;
+                    const path = zoomPath([...t0.invert(p), MAP_SIZE / t0.k], [...t1.invert(p), MAP_SIZE / t1.k]);
+                    (function tick() {
+                        const elapsed = performance.now() - a.created;
+                        if (elapsed < DOUBLE_CLICK_MS) {
+                            const [x, y, w] = path(easeInOut(elapsed / DOUBLE_CLICK_MS)), k = MAP_SIZE / w;
+                            g.zoom(null, view(k, p[0] - x * k, p[1] - y * k));
+                            a.frame = requestAnimationFrame(tick);
+                        } else {
+                            g.zoom(null, t1);
+                            animations = animations.filter(b => b !== a);
+                            gesture().end();
+                        }
+                    })();
+                });
+            }
+
+            // The smooth path between two views [center x, center y, width] (d3.interpolateZoom)
+            function zoomPath([ux0, uy0, w0], [ux1, uy1, w1]) {
+                const rho = Math.SQRT2, dx = ux1 - ux0, dy = uy1 - uy0, d2 = dx * dx + dy * dy;
+                if (d2 < 1e-12) {
+                    const S = Math.log(w1 / w0) / rho;
+                    return t => [ux0 + t * dx, uy0 + t * dy, w0 * Math.exp(rho * t * S)];
+                }
+                const cosh = x => ((x = Math.exp(x)) + 1 / x) / 2;
+                const sinh = x => ((x = Math.exp(x)) - 1 / x) / 2;
+                const tanh = x => ((x = Math.exp(2 * x)) - 1) / (x + 1);
+                const d1 = Math.sqrt(d2),
+                      b0 = (w1 * w1 - w0 * w0 + 4 * d2) / (2 * w0 * 2 * d1),
+                      b1 = (w1 * w1 - w0 * w0 - 4 * d2) / (2 * w1 * 2 * d1),
+                      r0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0),
+                      r1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1),
+                      S = (r1 - r0) / rho;
+                return t => {
+                    const s = t * S, coshr0 = cosh(r0), u = w0 / (2 * d1) * (coshr0 * tanh(rho * s + r0) - sinh(r0));
+                    return [ux0 + u * dx, uy0 + u * dy, w0 * coshr0 / cosh(rho * s + r0)];
+                };
+            }
+
+            // Touch screens: drag with one finger, pinch with two, double-tap to zoom in
+            if (!(navigator.maxTouchPoints || 'ontouchstart' in svg)) return;
+            svg.style.setProperty('-webkit-tap-highlight-color', 'rgba(0,0,0,0)');
+
+            svg.addEventListener('touchstart', e => {
+                if (ignored(e)) return;
+                const touches = e.touches, n = touches.length, g = gesture(e.changedTouches.length === n);
+                let started, p;
+                stop(e);
+                for (let i = 0; i < n; ++i) {
+                    const t = touches[i];
+                    p = pointAt(t);
+                    p = [p, current.invert(p), t.identifier];
+                    if (!g.touch0) { g.touch0 = p; started = true; g.taps = 1 + !!touchStarting; }
+                    else if (!g.touch1 && g.touch0[2] !== p[2]) { g.touch1 = p; g.taps = 0; }
+                }
+                if (touchStarting) touchStarting = clearTimeout(touchStarting);
+                if (started) {
+                    if (g.taps < 2) {
+                        touchFirst = p[0];
+                        touchStarting = setTimeout(() => { touchStarting = null; }, TOUCH_DELAY_MS);
+                    }
+                    interrupt();
+                    g.start();
+                }
+            });
+
+            svg.addEventListener('touchmove', e => {
+                if (!active) return;
+                const g = gesture(), touches = e.changedTouches;
+                let t, p, l;
+                cancel(e);
+                for (let i = 0; i < touches.length; ++i) {
+                    t = touches[i];
+                    p = pointAt(t);
+                    if (g.touch0 && g.touch0[2] === t.identifier) g.touch0[0] = p;
+                    else if (g.touch1 && g.touch1[2] === t.identifier) g.touch1[0] = p;
+                }
+                t = current;
+                if (g.touch1) {
+                    const p0 = g.touch0[0], l0 = g.touch0[1], p1 = g.touch1[0], l1 = g.touch1[1];
+                    const px = p1[0] - p0[0], py = p1[1] - p0[1], lx = l1[0] - l0[0], ly = l1[1] - l0[1];
+                    t = zoomedTo(t, Math.sqrt((px * px + py * py) / (lx * lx + ly * ly)));
+                    p = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+                    l = [(l0[0] + l1[0]) / 2, (l0[1] + l1[1]) / 2];
+                } else if (g.touch0) {
+                    p = g.touch0[0];
+                    l = g.touch0[1];
+                } else {
+                    return;
+                }
+                g.zoom('touch', pinned(t, p, l));
+            });
+
+            function touchEnded(e) {
+                if (!active) return;
+                const g = gesture(), touches = e.changedTouches;
+                let t;
+                stop(e);
+                if (touchEnding) clearTimeout(touchEnding);
+                touchEnding = setTimeout(() => { touchEnding = null; }, TOUCH_DELAY_MS);
+                for (let i = 0; i < touches.length; ++i) {
+                    t = touches[i];
+                    if (g.touch0 && g.touch0[2] === t.identifier) delete g.touch0;
+                    else if (g.touch1 && g.touch1[2] === t.identifier) delete g.touch1;
+                }
+                if (g.touch1 && !g.touch0) { g.touch0 = g.touch1; delete g.touch1; }
+                if (g.touch0) {
+                    g.touch0[1] = current.invert(g.touch0[0]);
+                } else {
+                    g.end();
+                    if (g.taps === 2) {  // a double tap
+                        t = pointAt(t);
+                        if (Math.hypot(touchFirst[0] - t[0], touchFirst[1] - t[1]) < TAP_DISTANCE) doubleClicked(e);
+                    }
+                }
+            }
+            svg.addEventListener('touchend', touchEnded);
+            svg.addEventListener('touchcancel', touchEnded);
+        })(mapSvg);
     </script>
 </body>
 </html>

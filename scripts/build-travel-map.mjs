@@ -5,13 +5,11 @@
 // You only need this if you change the map itself (projection, size, small-country dots).
 // Adding countries, stories or photos is done in travel.html (visitedPlaces) and needs no rebuild.
 //
-// It does two things:
-//  1. Projects the world-atlas countries and us-atlas states with the same d3 settings the
-//     page used to run in the browser, and writes the SVG into travel.html's <template id="map-template">.
-//  2. Bundles d3-zoom (pan/zoom, unchanged behavior) into assets/d3-zoom.min.js.
+// It projects the world-atlas countries and us-atlas states with the same d3 settings the
+// page used to run in the browser, and writes the SVG into travel.html's <template id="map-template">.
+// (Zoom and pan are a few lines of code in travel.html itself.)
 import { geoMercator, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
-import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -79,10 +77,3 @@ if (!re.test(html)) throw new Error('travel.html has no <template id="map-templa
 fs.writeFileSync(file, html.replace(re, (_, open, close) => open + svg + close));
 console.log(`travel.html: map is ${Math.round(svg.length / 1024)} KB (${lines.length} shapes)`);
 
-await esbuild.build({
-  stdin: { contents: `export { select } from 'd3-selection'; export { zoom } from 'd3-zoom';`, resolveDir: import.meta.dirname },
-  bundle: true, minify: true, format: 'iife', globalName: 'd3', legalComments: 'none',
-  banner: { js: '// d3-selection + d3-zoom (ISC License, Mike Bostock), bundled by scripts/build-travel-map.mjs' },
-  outfile: path.join(root, 'assets/d3-zoom.min.js'),
-});
-console.log(`assets/d3-zoom.min.js: ${Math.round(fs.statSync(path.join(root, 'assets/d3-zoom.min.js')).size / 1024)} KB`);

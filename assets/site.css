@@ -1,3 +1,6 @@
+/* Shared styles for every page. Pages don't download this file: each has a copy inside it.
+   After editing, run  node scripts/inline-css.mjs  to update those copies. */
+
 @font-face {
     font-family: 'Inter';
     font-style: normal;
