@@ -14,13 +14,20 @@
     {"prerender": [{"where": {"href_matches": "/*"}, "eagerness": "moderate"}]}
     </script>
     <!-- Instant return visits and page changes in every browser: sw.js keeps a copy of these pages
-         on your device. Browsers without the above (Safari, Firefox) also get assets/instant.js.
-         Both start once this page has finished loading, so they never slow it down. -->
+         (and the pictures at the top of them) on your device. Chrome/Edge also get the other tabs
+         fully drawn in the background, ready to show on click; Safari/Firefox get assets/instant.js.
+         All of this starts once this page has finished loading, so it never slows it down. -->
     <script>
     addEventListener('load', () => {
         navigator.serviceWorker?.register('/sw.js').catch(() => {});
-        if (HTMLScriptElement.supports?.('speculationrules')) return;
-        const s = document.createElement('script'); s.src = '/assets/instant.js'; document.head.append(s);
+        if (HTMLScriptElement.supports?.('speculationrules')) {
+            const rules = document.createElement('script');
+            rules.type = 'speculationrules';
+            rules.textContent = JSON.stringify({ prerender: [{ where: { selector_matches: 'nav a:not(.active)' }, eagerness: 'immediate' }] });
+            document.head.append(rules);
+        } else {
+            const s = document.createElement('script'); s.src = '/assets/instant.js'; document.head.append(s);
+        }
     });
     // If this was a saved copy and a newer version of the page just arrived, show the new one,
     // unless you've already started scrolling, clicking or typing.

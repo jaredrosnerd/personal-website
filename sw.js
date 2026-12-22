@@ -1,7 +1,8 @@
 // Keeps a copy of this site's pages on the visitor's device, so coming back and moving between
 // pages is instant (no waiting on the network), even offline.
 //
-// - After someone's first visit, all pages below are saved in the background.
+// - After someone's first visit, all pages below are saved in the background, and the pictures
+//   at the top of them are downloaded, so the first click on any of them is instant too.
 // - A saved page is shown immediately; at the same time a fresh copy is fetched. If the page has
 //   changed since it was saved, the open page is told, and it reloads to show the new version
 //   unless the visitor has already started scrolling, clicking or typing, and at most once a
@@ -20,8 +21,18 @@ const PAGES = ['/', '/travel', '/books', '/fruits', '/meats', '/links'];
 
 self.addEventListener('install', event => {
     self.skipWaiting();
-    event.waitUntil(caches.open(CACHE).then(cache =>
-        Promise.all(PAGES.map(page => cache.add(page).catch(() => {})))));
+    event.waitUntil((async () => {
+        const cache = await caches.open(CACHE);
+        const saving = Promise.all(PAGES.map(async page => {
+            const response = await fetch(page);
+            if (!saveable(response)) return;
+            const html = await response.clone().text();
+            await cache.put(page, response);
+            await downloadPictures(html);
+        }).map(saving => saving.catch(() => {})));
+        // (switches on after 10 seconds at most, even if some pictures are still downloading)
+        await Promise.race([saving, new Promise(done => setTimeout(done, 10000))]);
+    })());
 });
 
 self.addEventListener('activate', event => {
@@ -42,6 +53,16 @@ async function changed(saved, fresh) {
     if (tag(saved) && tag(fresh)) return tag(saved) !== tag(fresh);
     return (await saved.text()) !== (await fresh.clone().text());
 }
+
+// Downloads the pictures shown at the top of a page (each <img> of this site's not marked
+// loading="lazy") into the browser's normal cache, so the first visit to that page doesn't wait
+// for them either. Pictures that only appear on hover aren't downloaded.
+const downloadPictures = html => Promise.all([...html.matchAll(/<img\b[^>]*>/g)].map(async ([tag]) => {
+    const src = /\ssrc="(\/[^"$]*)"/.exec(tag)?.[1]; // skips ones a script fills in, like src="${...}"
+    if (!src || /\sloading="lazy"/.test(tag)) return;
+    const picture = await fetch(src, { priority: 'low' });
+    await picture.blob(); // (read it all, so the browser keeps it)
+}).map(downloading => downloading.catch(() => {})));
 
 self.addEventListener('fetch', event => {
     const request = event.request;
@@ -66,10 +87,12 @@ self.addEventListener('fetch', event => {
             const fresh = await fetch(key, { cache: 'no-cache' });
             if (!saveable(fresh)) return;
             if (!(await changed(before, fresh))) return;
+            const html = await fresh.clone().text();
             await cache.put(key, fresh);
             const client = await self.clients.get(event.resultingClientId)
                 || (await self.clients.matchAll({ type: 'window' })).find(c => new URL(c.url).pathname === url.pathname);
             client?.postMessage('page-updated');
+            await downloadPictures(html);
         })().catch(() => {}));
         return saved;
     })());
