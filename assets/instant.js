@@ -2,6 +2,7 @@
 // When the pointer rests on a link to another page of this site (or a finger touches it),
 // start downloading that page. By the time the click lands it's usually already here.
 // Each page loads this only in browsers without speculation rules (Chrome and Edge use those).
+// It works alongside sw.js: this covers pages that one hasn't saved yet.
 (() => {
   const started = new Set();
   let hoverTimer;

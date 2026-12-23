@@ -3,7 +3,8 @@
 # Rules must not overlap: Cloudflare joins duplicate headers with a comma.
 
 # Pages: reuse for one minute, so a page fetched when you hover a link opens instantly
-# (see assets/instant.js). Edits still show up within a minute for everyone.
+# (see assets/instant.js). Returning visitors also keep a copy of each page (see sw.js),
+# shown right away while their browser checks for a newer one, which then replaces it.
 /
   Cache-Control: public, max-age=60
 /travel
@@ -21,13 +22,14 @@
 /assets/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Styles and scripts: reuse for an hour, then use the saved copy while quietly re-checking.
-/assets/site.css
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
-/assets/d3-zoom.min.js
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+# Scripts: reuse for an hour, then use the saved copy while quietly re-checking.
+# (The shared styles are copied into each page, so assets/site.css isn't downloaded.)
 /assets/instant.js
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+# The service worker: browsers must always check for a new version.
+/sw.js
+  Cache-Control: no-cache
 
 # Photos: reuse for a week. To change a photo right away, give the new file a new name.
 /travel/travel-photos/*
