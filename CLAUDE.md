@@ -12,5 +12,6 @@ Plain HTML pages served by Cloudflare Pages. There is no build step, except thes
   Zoom and pan are a small copy of d3-zoom's behavior at the end of `travel.html`.
 - **Photos**: `scripts/optimize-images.mjs` makes the WebP versions the pages use.
 
-`sw.js` keeps a copy of each page in visitors' browsers and swaps in a newer version after an
-update. Its header explains how to switch it off.
+`sw.js` keeps a copy of each page in visitors' browsers. After an update, someone who has been here
+before may see the old version of the first page they open; every click after that, or a refresh,
+shows the new one. Pages must never reload by themselves. Its header explains how to switch it off.

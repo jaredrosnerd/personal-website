@@ -18,8 +18,18 @@
          fully drawn in the background, ready to show on click; Safari/Firefox get assets/instant.js.
          All of this starts once this page has finished loading, so it never slows it down. -->
     <script>
-    addEventListener('load', () => {
-        navigator.serviceWorker?.register('/sw.js').catch(() => {});
+    addEventListener('load', async () => {
+        // (if this page is itself being drawn in the background, wait until it's shown)
+        if (document.prerendering) await new Promise(shown => document.addEventListener('prerenderingchange', shown, { once: true }));
+        const sw = navigator.serviceWorker;
+        sw?.register('/sw.js').catch(() => {});
+        // Get fresh copies of the pages first (2 seconds at most), so the next click shows the newest version
+        if (sw?.controller) await new Promise(done => {
+            const { port1, port2 } = new MessageChannel();
+            port1.onmessage = () => { port1.close(); done(); };
+            sw.controller.postMessage('refresh', [port2]);
+            setTimeout(done, 2000);
+        });
         if (HTMLScriptElement.supports?.('speculationrules')) {
             const rules = document.createElement('script');
             rules.type = 'speculationrules';
@@ -29,23 +39,6 @@
             const s = document.createElement('script'); s.src = '/assets/instant.js'; document.head.append(s);
         }
     });
-    // If this was a saved copy and a newer version of the page just arrived, show the new one,
-    // unless you've already started scrolling, clicking or typing.
-    if (navigator.serviceWorker) {
-        let touched = false, updated = false;
-        for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'])
-            addEventListener(type, () => { touched = true; }, { capture: true, passive: true, once: true });
-        const showUpdate = () => {
-            if (!updated || touched || document.prerendering) return;
-            // At most once a minute per page, so nothing could ever make it reload over and over
-            const key = 'updated ' + location.pathname;
-            try { if (Date.now() - sessionStorage[key] < 60000) return; sessionStorage[key] = Date.now(); } catch { return; }
-            location.reload();
-        };
-        navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'page-updated') { updated = true; showUpdate(); } });
-        document.addEventListener('prerenderingchange', showUpdate);
-        navigator.serviceWorker.startMessages();
-    }
     </script>
     <!-- Shared styles: a copy of assets/site.css made by scripts/inline-css.mjs. Edit that file, not this. -->
     <style id="site-css">

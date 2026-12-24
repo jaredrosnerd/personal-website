@@ -4,7 +4,7 @@
 
 # Pages: reuse for one minute, so a page fetched when you hover a link opens instantly
 # (see assets/instant.js). Returning visitors also keep a copy of each page (see sw.js),
-# shown right away while their browser checks for a newer one, which then replaces it.
+# shown right away while their browser gets a fresh one for the next click.
 /
   Cache-Control: public, max-age=60
 /travel
