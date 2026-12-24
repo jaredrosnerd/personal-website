@@ -50,7 +50,9 @@ async function savePages() {
     const cache = await caches.open(CACHE);
     return Promise.all(PAGES.map(async page => {
         try {
-            const response = await fetch(page, { cache: 'no-cache' }); // (checks with the server; only downloads what changed)
+            // Asks for it the way a visit does: Cloudflare only adds its analytics to pages requested as
+            // text/html. (At most one download a minute, see _headers.)
+            const response = await fetch(page, { headers: { Accept: 'text/html' } });
             if (!response.ok || response.redirected) return '';
             const html = await response.clone().text();
             await cache.put(page, response);
